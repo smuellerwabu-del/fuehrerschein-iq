@@ -3,35 +3,41 @@
 -- Legt fehlende Logins mit einheitlichem Startkennwort an (Kennwortwechsel
 -- bei der ersten Anmeldung ist Pflicht) und trägt alle als Fahrer ein.
 -- Bestehende Logins (z. B. aus Inventur IQ) behalten ihr Kennwort.
+-- Ohne Geschäftsstelle und Kennzeichen (werden nicht benötigt).
 -- Skript ist wiederholbar. Im SQL Editor von inventur-iq komplett ausführen.
 -- =====================================================================
 
 begin;
 
-create temp table _import (vorname text, nachname text, personalnr text, email text, notiz text, geschaeftsstelle text) on commit drop;
+-- 0) Geschäftsstelle optional machen (wird nicht genutzt)
+alter table public.fs_fahrer alter column geschaeftsstelle drop not null;
+alter table public.fs_fahrer alter column geschaeftsstelle drop default;
+alter table public.fs_fahrer drop constraint if exists fs_fahrer_geschaeftsstelle_check;
+
+create temp table _import (vorname text, nachname text, personalnr text, email text) on commit drop;
 insert into _import values
-  ('Dirk', 'Drescher', null, 'd.drescher@u-mueller.de', 'Kfz: KÜN-UM 165', 'Waldenburg'),
-  ('Enrico', 'Fiebig', '00001810', 'e.fiebig@u-mueller.de', 'Kfz: KÜN-UM 210', 'Waldenburg'),
-  ('Christian', 'Goetz', '00002520', 'c.goetz@u-mueller.de', 'Kfz: KÜN-UM 200', 'Waldenburg'),
-  ('Timo', 'Herr', '00002680', 't.herr@u-mueller.de', 'Kfz: KÜN-UM 726', 'Waldenburg'),
-  ('Roland', 'Kubla', '00001360', 'r.kubla@u-mueller.de', 'Kfz: KÜN-UM 400', 'Waldenburg'),
-  ('Thorsten', 'Kuhn', '00001550', 't.kuhn@u-mueller.de', 'Kfz: KÜN-UM 800', 'Waldenburg'),
-  ('Andreas', 'Lück', '00002660', 'a.lueck@u-mueller.de', 'Kfz: KÜN-GE 222', 'Waldenburg'),
-  ('Kai', 'Merkel', '00001955', 'k.merkel@u-mueller.de', 'Kfz: KÜN-UM 800', 'Waldenburg'),
-  ('Torsten', 'Mix', '00001285', 't.mix@u-mueller.de', 'Kfz: KÜN-UM 760', 'Waldenburg'),
-  ('Ulrich', 'Müller', '00002000', 'umconsult1@gmail.com', 'Kfz: KÜN-UM 400', 'Waldenburg'),
-  ('Waltraud', 'Müller', '00002010', 'w.mueller@u-mueller.de', 'Kfz: KÜN-WM 65', 'Waldenburg'),
-  ('Steffen', 'Müller', '00002030', 's.mueller@u-mueller.de', 'Kfz: KÜN-MU 72', 'Waldenburg'),
-  ('Hans', 'Nägele', '00001010', 'h.naegele@u-mueller.de', 'Kfz: KÜN-GE 612', 'Waldenburg'),
-  ('Dimitrios', 'Nestoras', '00000002', 'd.nestoras@u-mueller.de', 'Kfz: MZ-F 1510', 'Rüsselsheim'),
-  ('Abdelmoughit', 'Ouahbi Saghir', '00002860', 'a.saghir@u-mueller.de', null, 'Waldenburg'),
-  ('Hansjörg', 'Reschke', '00002740', 'h.reschke@u-mueller.de', 'Kfz: KÜN-UM 34', 'Waldenburg'),
-  ('Abdelmonaim', 'Ribba', '00002840', 'a.ribba@u-mueller.de', 'Kfz: MZ-F 2555', 'Rüsselsheim'),
-  ('Uwe', 'Stolle', '00001275', 'u.stolle@u-mueller.de', 'Kfz: KÜN-UM 700', 'Waldenburg'),
-  ('Ronny', 'Tietze', '00001255', 'r.tietze@u-mueller.de', 'Kfz: KÜN-UM 926', 'Waldenburg'),
-  ('Valentin', 'Van Lier', '00001966', 'v.vanlier@u-mueller.de', 'Kfz: KÜN-UM 319', 'Waldenburg'),
-  ('Jörg', 'Wille', '00001150', 'j.wille@u-mueller.de', 'Kfz: KÜN-UM 600', 'Waldenburg'),
-  ('Achim', 'Wöhrle', '00002780', 'a.woehrle@u-mueller.de', 'Kfz: KÜN-UM 981', 'Waldenburg');
+  ('Dirk', 'Drescher', null, 'd.drescher@u-mueller.de'),
+  ('Enrico', 'Fiebig', '00001810', 'e.fiebig@u-mueller.de'),
+  ('Christian', 'Goetz', '00002520', 'c.goetz@u-mueller.de'),
+  ('Timo', 'Herr', '00002680', 't.herr@u-mueller.de'),
+  ('Roland', 'Kubla', '00001360', 'r.kubla@u-mueller.de'),
+  ('Thorsten', 'Kuhn', '00001550', 't.kuhn@u-mueller.de'),
+  ('Andreas', 'Lück', '00002660', 'a.lueck@u-mueller.de'),
+  ('Kai', 'Merkel', '00001955', 'k.merkel@u-mueller.de'),
+  ('Torsten', 'Mix', '00001285', 't.mix@u-mueller.de'),
+  ('Ulrich', 'Müller', '00002000', 'umconsult1@gmail.com'),
+  ('Waltraud', 'Müller', '00002010', 'w.mueller@u-mueller.de'),
+  ('Steffen', 'Müller', '00002030', 's.mueller@u-mueller.de'),
+  ('Hans', 'Nägele', '00001010', 'h.naegele@u-mueller.de'),
+  ('Dimitrios', 'Nestoras', '00000002', 'd.nestoras@u-mueller.de'),
+  ('Abdelmoughit', 'Ouahbi Saghir', '00002860', 'a.saghir@u-mueller.de'),
+  ('Hansjörg', 'Reschke', '00002740', 'h.reschke@u-mueller.de'),
+  ('Abdelmonaim', 'Ribba', '00002840', 'a.ribba@u-mueller.de'),
+  ('Uwe', 'Stolle', '00001275', 'u.stolle@u-mueller.de'),
+  ('Ronny', 'Tietze', '00001255', 'r.tietze@u-mueller.de'),
+  ('Valentin', 'Van Lier', '00001966', 'v.vanlier@u-mueller.de'),
+  ('Jörg', 'Wille', '00001150', 'j.wille@u-mueller.de'),
+  ('Achim', 'Wöhrle', '00002780', 'a.woehrle@u-mueller.de');
 
 -- 1) Fehlende Logins anlegen – Startkennwort: UM-Fahrer-2026!
 create temp table _neu on commit drop as
@@ -55,15 +61,18 @@ select gen_random_uuid(), n.id, n.id::text,
 from _neu n;
 
 -- 2) Fahrer anlegen bzw. Stammdaten ergänzen und mit Login verknüpfen
-insert into public.fs_fahrer (vorname, nachname, personalnr, email, notiz, geschaeftsstelle, user_id)
-select i.vorname, i.nachname, i.personalnr, i.email, i.notiz, i.geschaeftsstelle, u.id
+insert into public.fs_fahrer (vorname, nachname, personalnr, email, user_id)
+select i.vorname, i.nachname, i.personalnr, i.email, u.id
 from _import i left join auth.users u on lower(u.email) = i.email
 on conflict (email) do update
   set personalnr = coalesce(excluded.personalnr, public.fs_fahrer.personalnr),
-      notiz      = coalesce(excluded.notiz, public.fs_fahrer.notiz),
       user_id    = coalesce(public.fs_fahrer.user_id, excluded.user_id);
 
--- 3) Ergebnis anzeigen
+-- 3) Geschäftsstellen und Kennzeichen (falls früher importiert) entfernen
+update public.fs_fahrer set geschaeftsstelle = null where geschaeftsstelle is not null;
+update public.fs_fahrer set notiz = null where notiz like 'Kfz: %';
+
+-- 4) Ergebnis anzeigen
 select i.nachname, i.vorname, i.email,
        case when n.id is not null then 'neu – Startkennwort' else 'bestand schon – eigenes Kennwort' end as login,
        f.user_id is not null as verknuepft

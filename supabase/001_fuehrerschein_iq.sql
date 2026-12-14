@@ -20,8 +20,7 @@ create table if not exists public.fs_fahrer (
   vorname            text not null,
   nachname           text not null,
   personalnr         text,
-  geschaeftsstelle   text not null default 'Waldenburg'
-                     check (geschaeftsstelle in ('Waldenburg','Altdorf','Rüsselsheim')),
+  geschaeftsstelle   text,                 -- derzeit nicht genutzt
   aktiv              boolean not null default true,
   intervall_monate   int not null default 6 check (intervall_monate between 1 and 24),
   klassen            text,

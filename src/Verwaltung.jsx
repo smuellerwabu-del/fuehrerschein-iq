@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
-import { sb, BUCKET, GESCHAEFTSSTELLEN, statusVon, karteWarnung, fmtDate, fmtDateTime, csvDownload, fehlerText, tageBis } from './lib.js'
+import { sb, BUCKET, statusVon, karteWarnung, fmtDate, fmtDateTime, csvDownload, fehlerText, tageBis } from './lib.js'
 
 const CHECKS_HANDY = [
   ['identitaet', 'Name auf dem Führerschein passt zum Mitarbeiter'],
@@ -65,7 +65,6 @@ export default function Verwaltung({ sichtToken }) {
 
 // ======================= Übersicht =======================
 function Uebersicht({ fahrer, offene, onBearbeiten, onSicht }) {
-  const [gs, setGs] = useState('')
   const [suche, setSuche] = useState('')
   const [filter, setFilter] = useState('')
   const [inaktive, setInaktive] = useState(false)
@@ -82,7 +81,7 @@ function Uebersicht({ fahrer, offene, onBearbeiten, onSicht }) {
     ['karte', 'Karte läuft ab', zahl((z) => z.kw), 'gelb'],
   ]
   const sichtbar = zeilen.filter(({ f, st, kw }) =>
-    (inaktive || f.aktiv) && (!gs || f.geschaeftsstelle === gs) &&
+    (inaktive || f.aktiv) &&
     (!filter || (filter === 'rot' ? st.cls === 'rot' : filter === 'karte' ? kw : st.key === filter)) &&
     (!suche || `${f.vorname} ${f.nachname} ${f.personalnr || ''}`.toLowerCase().includes(suche.toLowerCase())))
 
@@ -105,22 +104,17 @@ function Uebersicht({ fahrer, offene, onBearbeiten, onSicht }) {
       <div className="karte">
         <div className="werkzeuge">
           <input placeholder="Suchen …" value={suche} onChange={(e) => setSuche(e.target.value)} />
-          <select value={gs} onChange={(e) => setGs(e.target.value)}>
-            <option value="">Alle Geschäftsstellen</option>
-            {GESCHAEFTSSTELLEN.map((g) => <option key={g}>{g}</option>)}
-          </select>
           <label className="check-klein"><input type="checkbox" checked={inaktive} onChange={(e) => setInaktive(e.target.checked)} /> inaktive</label>
           <button className="btn" onClick={() => onBearbeiten({})}>+ Fahrer</button>
           {zuErinnern.length > 0 && <button className="btn sekundaer" onClick={erinnern}>✉ Fällige erinnern ({zuErinnern.length})</button>}
         </div>
         <div className="tabelle-wrap">
           <table className="tabelle">
-            <thead><tr><th>Name</th><th>Geschäftsstelle</th><th>Klassen</th><th>Letzte</th><th>Nächste</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Klassen</th><th>Letzte</th><th>Nächste</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {sichtbar.map(({ f, st, kw }) => (
                 <tr key={f.id} className={f.aktiv ? '' : 'inaktiv'}>
                   <td><b>{f.nachname}, {f.vorname}</b>{f.personalnr && <span className="klein"> · {f.personalnr}</span>}{!f.user_id && <div className="klein grau-text">noch nicht angemeldet</div>}</td>
-                  <td>{f.geschaeftsstelle}</td>
                   <td>{f.klassen || '–'}{kw && <div className={`klein ${kw.cls}-text`}>{kw.label}</div>}</td>
                   <td>{fmtDate(f.letzte_kontrolle)}</td>
                   <td>{fmtDate(f.naechste_kontrolle)}</td>
@@ -201,7 +195,7 @@ function PruefDetail({ k, f, onZurueck, onFertig }) {
     <div className="karte">
       <button className="btn-link" onClick={onZurueck}>‹ Zurück</button>
       <h2>{f ? `${f.vorname} ${f.nachname}` : 'Unbekannt'}</h2>
-      <p className="klein">{f?.geschaeftsstelle} · eingereicht {fmtDateTime(k.eingereicht_am)} · bisher: {f?.klassen || 'keine Klassen erfasst'}</p>
+      <p className="klein">{f?.personalnr ? `Pers.-Nr. ${f.personalnr} · ` : ''}eingereicht {fmtDateTime(k.eingereicht_am)} · bisher: {f?.klassen || 'keine Klassen erfasst'}</p>
       <div className="galerie">
         {bilder.map((b, n) => (
           <figure key={b.path || n} onClick={() => setGross(b.signedUrl)}>
@@ -260,7 +254,7 @@ function SichtModal({ f, onClose, onGespeichert }) {
     <div className="modal-hg" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>👁 Sichtprüfung</h2>
-        <p><b>{f.vorname} {f.nachname}</b> · {f.geschaeftsstelle}{f.personalnr ? ` · ${f.personalnr}` : ''}</p>
+        <p><b>{f.vorname} {f.nachname}</b>{f.personalnr ? ` · ${f.personalnr}` : ''}</p>
         {!f.aktiv && <div className="hinweis gelb">Fahrer ist als inaktiv markiert.</div>}
         {CHECKS_VOR_ORT.map(([c, l]) => (
           <label key={c} className="check"><input type="checkbox" checked={!!checks[c]} onChange={(e) => setChecks({ ...checks, [c]: e.target.checked })} /><span>{l}</span></label>
@@ -283,7 +277,7 @@ function SichtModal({ f, onClose, onGespeichert }) {
 // ======================= Fahrer anlegen / bearbeiten =======================
 function FahrerModal({ f, onClose, onGespeichert }) {
   const neu = !f.id
-  const [d, setD] = useState({ vorname: '', nachname: '', email: '', personalnr: '', geschaeftsstelle: 'Waldenburg', intervall_monate: 6, aktiv: true, klassen: '', karte_gueltig_bis: '', notiz: '', ...f })
+  const [d, setD] = useState({ vorname: '', nachname: '', email: '', personalnr: '', intervall_monate: 6, aktiv: true, klassen: '', karte_gueltig_bis: '', notiz: '', ...f })
   const [fehler, setFehler] = useState('')
   const set = (k) => (e) => setD({ ...d, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
@@ -291,7 +285,7 @@ function FahrerModal({ f, onClose, onGespeichert }) {
     e.preventDefault()
     const daten = {
       vorname: d.vorname.trim(), nachname: d.nachname.trim(), email: d.email.trim().toLowerCase(),
-      personalnr: d.personalnr?.trim() || null, geschaeftsstelle: d.geschaeftsstelle,
+      personalnr: d.personalnr?.trim() || null,
       intervall_monate: Number(d.intervall_monate) || 6, aktiv: d.aktiv, klassen: d.klassen?.trim() || null,
       karte_gueltig_bis: d.karte_gueltig_bis || null, notiz: d.notiz?.trim() || null,
     }
@@ -311,12 +305,9 @@ function FahrerModal({ f, onClose, onGespeichert }) {
         <label>E-Mail (= Login in Supabase)<input type="email" value={d.email} onChange={set('email')} required /></label>
         <div className="zweispaltig">
           <label>Personalnr.<input value={d.personalnr || ''} onChange={set('personalnr')} /></label>
-          <label>Geschäftsstelle<select value={d.geschaeftsstelle} onChange={set('geschaeftsstelle')}>{GESCHAEFTSSTELLEN.map((g) => <option key={g}>{g}</option>)}</select></label>
-        </div>
-        <div className="zweispaltig">
           <label>Prüfintervall (Monate)<input type="number" min="1" max="24" value={d.intervall_monate} onChange={set('intervall_monate')} /></label>
-          <label>Karte gültig bis<input type="date" value={d.karte_gueltig_bis || ''} onChange={set('karte_gueltig_bis')} /></label>
         </div>
+        <label>Karte gültig bis<input type="date" value={d.karte_gueltig_bis || ''} onChange={set('karte_gueltig_bis')} /></label>
         <label>Klassen<input value={d.klassen || ''} onChange={set('klassen')} /></label>
         <label>Notiz<input value={d.notiz || ''} onChange={set('notiz')} /></label>
         <label className="check"><input type="checkbox" checked={d.aktiv} onChange={set('aktiv')} /><span>Aktiv (fährt Firmenfahrzeuge)</span></label>
@@ -341,16 +332,16 @@ function Protokoll() {
   useEffect(() => {
     setDaten(null)
     let q = sb.from('fs_kontrollen')
-      .select('id, art, status, eingereicht_am, geprueft_am, geprueft_von_name, klassen, karte_gueltig_bis, bemerkung, ablehnungsgrund, fs_fahrer(vorname, nachname, personalnr, geschaeftsstelle)')
+      .select('id, art, status, eingereicht_am, geprueft_am, geprueft_von_name, klassen, karte_gueltig_bis, bemerkung, ablehnungsgrund, fs_fahrer(vorname, nachname, personalnr)')
       .neq('status', 'eingereicht').order('geprueft_am', { ascending: false })
     if (jahr) q = q.gte('geprueft_am', `${jahr}-01-01`).lt('geprueft_am', `${Number(jahr) + 1}-01-01`)
     q.then(({ data, error }) => (error ? setFehler(fehlerText(error)) : setDaten(data)))
   }, [jahr])
 
   const exportieren = () => csvDownload(`Fuehrerscheinkontrollen_${jahr || 'alle'}.csv`,
-    ['Datum', 'Nachname', 'Vorname', 'Personalnr', 'Geschäftsstelle', 'Art', 'Ergebnis', 'Klassen', 'Karte gültig bis', 'Prüfer', 'Bemerkung'],
+    ['Datum', 'Nachname', 'Vorname', 'Personalnr', 'Art', 'Ergebnis', 'Klassen', 'Karte gültig bis', 'Prüfer', 'Bemerkung'],
     daten.map((k) => [fmtDate(k.geprueft_am?.slice(0, 10)), k.fs_fahrer?.nachname, k.fs_fahrer?.vorname, k.fs_fahrer?.personalnr,
-      k.fs_fahrer?.geschaeftsstelle, k.art === 'handy' ? 'Handy (Fotos)' : 'Sichtprüfung Original',
+      k.art === 'handy' ? 'Handy (Fotos)' : 'Sichtprüfung Original',
       k.status === 'freigegeben' ? 'bestanden' : 'abgelehnt', k.klassen, fmtDate(k.karte_gueltig_bis), k.geprueft_von_name,
       [k.bemerkung, k.ablehnungsgrund].filter(Boolean).join(' / ')]))
 
@@ -373,13 +364,12 @@ function Protokoll() {
       {!daten ? <div className="laden"><div className="spinner" /></div> : (
         <div className="tabelle-wrap">
           <table className="tabelle">
-            <thead><tr><th>Datum</th><th>Name</th><th>GS</th><th>Art</th><th>Ergebnis</th><th>Klassen</th><th>Gültig bis</th><th>Prüfer</th><th>Bemerkung</th></tr></thead>
+            <thead><tr><th>Datum</th><th>Name</th><th>Art</th><th>Ergebnis</th><th>Klassen</th><th>Gültig bis</th><th>Prüfer</th><th>Bemerkung</th></tr></thead>
             <tbody>
               {daten.map((k) => (
                 <tr key={k.id}>
                   <td>{fmtDate(k.geprueft_am?.slice(0, 10))}</td>
                   <td>{k.fs_fahrer?.nachname}, {k.fs_fahrer?.vorname}</td>
-                  <td>{k.fs_fahrer?.geschaeftsstelle}</td>
                   <td>{k.art === 'handy' ? 'Handy' : 'Original'}</td>
                   <td><span className={`badge ${k.status === 'freigegeben' ? 'gruen' : 'rot'}`}>{k.status === 'freigegeben' ? 'bestanden' : 'abgelehnt'}</span></td>
                   <td>{k.klassen || '–'}</td>

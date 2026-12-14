@@ -7,7 +7,6 @@ export const sb = configOk
   ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } })
   : null
 
-export const GESCHAEFTSSTELLEN = ['Waldenburg', 'Altdorf', 'Rüsselsheim']
 export const BUCKET = 'fs-belege'
 
 // ---------- Datum ----------
