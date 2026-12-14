@@ -78,6 +78,7 @@ export function csvDownload(dateiname, kopf, zeilen) {
 export const fehlerText = (e) => {
   const m = e?.message || String(e)
   if (/Invalid login credentials/i.test(m)) return 'E-Mail oder Passwort falsch.'
+  if (/Email not confirmed/i.test(m)) return 'Konto noch nicht freigeschaltet – bitte im Büro melden.'
   if (/Invalid TOTP|invalid.*code/i.test(m)) return 'Code ungültig – bitte den aktuellen 6-stelligen Code eingeben.'
   if (/fs_kontrollen_eine_offene|duplicate key/i.test(m)) return 'Es liegt bereits eine offene Kontrolle vor.'
   if (/row-level security/i.test(m)) return 'Keine Berechtigung für diese Aktion.'

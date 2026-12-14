@@ -1,6 +1,6 @@
 # Führerschein IQ – Handbuch
 
-Ulrich Müller GmbH · Version 1.0.0 · 10.12.2026
+Ulrich Müller GmbH · Version 1.1.0 · 14.12.2026
 
 Digitale Führerscheinkontrolle (Halterpflicht nach § 21 StVG) für alle Mitarbeiter mit Firmenfahrzeug. Läuft im Browser jedes Handys, lässt sich als App-Symbol auf den Startbildschirm legen.
 
@@ -79,6 +79,7 @@ Die Rechtsprechung verlangt die Kontrolle des Originals. Die Handy-Kontrolle mit
 | Datei | Zweck |
 |---|---|
 | `supabase/001_fuehrerschein_iq.sql` | Tabellen, Rechte, Speicher, Automatik |
+| `supabase/002_fahrer_import_14.12.2026.sql` | Import Fahrer + Logins (Startkennwort `UM-Fahrer-2026!`) |
 | `src/App.jsx` | Anmeldung, 2FA, Rollen, QR-Link |
 | `src/Fahrer.jsx` | Handy-Ansicht und Foto-Assistent |
 | `src/Verwaltung.jsx` | Übersicht, Prüfen, Sichtprüfung, Fahrer, Protokoll |
@@ -87,4 +88,6 @@ Die Rechtsprechung verlangt die Kontrolle des Originals. Die Handy-Kontrolle mit
 | `public/` | Logo (transparent), App-Symbole, Manifest |
 
 ## Changelog
+**1.1.0 (14.12.2026)** – Pflicht-Kennwortwechsel bei der ersten Anmeldung (Konten mit Startkennwort). Import-Skript `supabase/002_fahrer_import_14.12.2026.sql` für 22 Fahrer aus der Fuhrparkliste. Verständliche Meldung bei nicht freigeschaltetem Konto.
+
 **1.0.0 (10.12.2026)** – Erste Version: Handy-Selbstkontrolle mit 4 Fotos, Sichtprüfung per QR, Verwaltung mit 2FA, automatische Fotolöschung, Protokoll-Export, halbjährliches Intervall.

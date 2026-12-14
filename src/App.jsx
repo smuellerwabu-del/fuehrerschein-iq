@@ -53,6 +53,7 @@ export default function App() {
   if (!configOk) return <Rahmen><div className="karte"><h2>Konfiguration fehlt</h2><p>VITE_SUPABASE_URL und VITE_SUPABASE_ANON_KEY sind nicht gesetzt (siehe Handbuch).</p></div></Rahmen>
   if (session === undefined) return <Rahmen><Laden /></Rahmen>
   if (!session) return <Rahmen><Login /></Rahmen>
+  if (session.user.user_metadata?.pw_aendern) return <Rahmen session={session}><PflichtPasswort /></Rahmen>
   if (!ctx) return <Rahmen session={session}><Laden /></Rahmen>
 
   const brauchtMfa = ctx.istVerwaltung && ctx.aal !== 'aal2'
@@ -181,6 +182,34 @@ function Mfa({ onFertig }) {
       <label>Code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required /></label>
       {fehler && <div className="hinweis rot">{fehler}</div>}
       <button className="btn gross">Bestätigen</button>
+    </form>
+  )
+}
+
+// Erste Anmeldung mit Startkennwort: eigenes Kennwort ist Pflicht
+function PflichtPasswort() {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [fehler, setFehler] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function speichern(e) {
+    e.preventDefault(); setFehler('')
+    if (pw.length < 8) return setFehler('Bitte mindestens 8 Zeichen.')
+    if (pw !== pw2) return setFehler('Die beiden Eingaben stimmen nicht überein.')
+    if (pw === 'UM-Fahrer-2026!') return setFehler('Bitte ein eigenes Kennwort wählen, nicht das Startkennwort.')
+    setBusy(true)
+    const { error } = await sb.auth.updateUser({ password: pw, data: { pw_aendern: false } })
+    setBusy(false)
+    if (error) setFehler(/same|different/i.test(error.message) ? 'Bitte ein anderes Kennwort als das Startkennwort wählen.' : fehlerText(error))
+  }
+  return (
+    <form className="karte login" onSubmit={speichern}>
+      <h2>Willkommen!</h2>
+      <p>Bitte lege jetzt dein eigenes Kennwort fest. Das Startkennwort gilt danach nicht mehr.</p>
+      <label>Neues Kennwort<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
+      <label>Kennwort wiederholen<input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required /></label>
+      {fehler && <div className="hinweis rot">{fehler}</div>}
+      <button className="btn gross" disabled={busy}>{busy ? 'Speichern …' : 'Kennwort speichern'}</button>
     </form>
   )
 }
